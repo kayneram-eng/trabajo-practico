@@ -2,6 +2,7 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+require_once __DIR__ . '/../config.php';
 ?>
 
 <!DOCTYPE html>
@@ -47,7 +48,7 @@ if (session_status() === PHP_SESSION_NONE) {
                     <?php endif; ?>
 
                     <!-- Formulario de login -->
-                    <form id="loginForm" action="/sistema_gestion_php-main/controllers/login_controller.php" method="POST">
+                    <form id="loginForm" action="<?= $base_url ?>index.php?page=login" method="POST">
                         <!-- Campo Usuario -->
                         <div class="mb-3">
                             <label for="usuario" class="form-label">
@@ -96,9 +97,9 @@ if (session_status() === PHP_SESSION_NONE) {
                                     Recordar sesión
                                 </label>
                             </div>
-                            <a href="forgot_password.view.php" class="text-decoration-none small text-muted">
-    ¿Olvidaste tu contraseña?
-</a>
+                            <a href="<?= $base_url ?>index.php?page=forgot_password" class="text-decoration-none small text-muted">
+                              ¿Olvidaste tu contraseña?
+                            </a>
 
                             </a>
                         </div>
@@ -113,9 +114,10 @@ if (session_status() === PHP_SESSION_NONE) {
                         </div>
                         
                         <div class="text-center mt-3">
-    <a href="registro.view.php" class="text-decoration-none">
-        ¿No tienes cuenta? Regístrate aquí
-    </a>
+                        <a href="<?= $base_url ?>index.php?page=registro" class="text-decoration-none">
+                          ¿No tienes cuenta? Regístrate aquí
+                        </a>
+
 </div>
 
 

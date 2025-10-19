@@ -1,5 +1,7 @@
 <?php require_once __DIR__ . '/../auth_check.php'; ?>
 
+<?php require_once __DIR__ . '/../config.php'; ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,28 +16,28 @@
 <body>
 <div class="container-fluid mt-4">
     <!-- Header del dashboard -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <h2 class="mb-1">Dashboard Gerencial</h2>
-                    <a href="accesos.view.php" class="btn btn-outline-primary mb-3">
-    <i class="bi bi-list-check"></i> Ver Registro de Accesos
-</a>
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="mb-1">Dashboard Gerencial</h2>
+                <a href="<?= $base_url ?>index.php?page=accesos" class="btn btn-outline-primary mb-3">
+                    <i class="bi bi-list-check"></i> Ver Registro de Accesos
+                </a>
 
-                    <p class="text-muted mb-0">
-                        <i class="bi bi-person-badge me-1"></i>
-                        Bienvenido, <?php echo $_SESSION['usuario'] ?? 'Gerente'; ?>
-                    </p>
-                </div>
-                <div>
-                    <a href="../logout.php" class="btn btn-outline-danger btn-sm">
-                        <i class="bi bi-box-arrow-right me-1"></i>Cerrar Sesión
-                    </a>
-                </div>
+                <p class="text-muted mb-0">
+                    <i class="bi bi-person-badge me-1"></i>
+                    Bienvenido, <?php echo $_SESSION['usuario'] ?? 'Gerente'; ?>
+                </p>
+            </div>
+            <div>
+                <a href="<?= $base_url ?>logout.php" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-box-arrow-right me-1"></i>Cerrar Sesión
+                </a>
             </div>
         </div>
     </div>
+</div>
 
     <!-- Cards de estadísticas rápidas -->
     <div class="row mb-4">
@@ -128,8 +130,8 @@
                                     <p class="card-text text-muted small">
                                         Crear, editar y eliminar empleados del sistema
                                     </p>
-                                    <a href="../index.php?page=gestion_empleados" class="btn btn-primary">
-                                        <i class="bi bi-gear-fill me-1"></i>Gestionar
+                                    <a href="<?= $base_url ?>index.php?page=gestion_empleados" class="btn btn-primary">
+                                    <i class="bi bi-gear-fill me-1"></i>Gestionar
                                     </a>
                                 </div>
                             </div>
@@ -176,7 +178,7 @@
                                     <p class="card-text text-muted small">
                                         Ver productos como los ve un empleado
                                     </p>
-                                    <a href="index.php?page=productos" class="btn btn-info">
+                                    <a href="<?= $base_url ?>index.php?page=productos" class="btn btn-info">
                                         <i class="bi bi-box-seam me-1"></i>Ver Productos
                                     </a>
                                 </div>
@@ -391,7 +393,7 @@
 function actualizarStats() {
     console.log('🔄 Actualizando estadísticas...');
     
-    fetch('index.php?page=gerente&ajax=stats')
+    fetch('<?= $base_url ?>index.php?page=gerente&ajax=stats')
         .then(response => response.json())
         .then(data => {
             console.log('✅ Datos recibidos:', data);
@@ -419,4 +421,12 @@ setInterval(actualizarStats, 5000);
 console.log('✅ Sistema de actualización automática cargado');
 </script>
 
+<script>
+window.addEventListener('load', function() {
+  if (!sessionStorage.getItem('reloaded')) {
+    sessionStorage.setItem('reloaded', 'true');
+    location.reload();
+  }
+});
+</script>
 </body>

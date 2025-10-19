@@ -10,81 +10,69 @@ if (preg_match('#/sistema_gestion_php-main/(controllers|helpers)/[^?]*\.php#', $
 // Obtener la página solicitada
 $page = $_GET['page'] ?? 'login';
 
+// ✅ Iniciar sesión si aún no se ha iniciado
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 // Router principal
 switch ($page) {
 
     case 'gerente':
-        // Verificar que sea gerente (opcional)
-        // if (!isset($_SESSION['user_id'])) {
-        //     header('Location: index.php?page=login');
-        //     exit;
-        // }
+        // Verificar sesión (opcional)
+        if (!isset($_SESSION['user_id'])) {
+            header('Location: index.php?page=login');
+            exit;
+        }
 
         require_once 'config.php';
         require_once 'database.php';
-
-        // Incluye el modelo de empleados
         require_once 'models/empleado.model.php';
+        require_once 'models/product.model.php';
 
-        // Crea una instancia del modelo
         $empleadoModel = new EmpleadoModel($pdo);
-
-        // Obtén todos los empleados
         $empleados = $empleadoModel->getAll();
 
-        // require_once 'controllers/empleado.controller.php';
-        // require_once 'models/empleado.model.php';
+        // 🔄 CONSULTAS FIJAS: se ejecutan SIEMPRE que se entra al panel
+        try {
+            // Total empleados
+            $stmt = $pdo->query("SELECT COUNT(*) AS total_empleados FROM empleados");
+            $total_empleados = (int) $stmt->fetch()['total_empleados'];
 
-        // $controller = new EmpleadoController();
-        // $controller->handleRequest(); // Procesa las acciones del formulario
+            // Total productos
+            $stmt = $pdo->query("SELECT COUNT(*) AS total_productos FROM productos");
+            $total_productos = (int) $stmt->fetch()['total_productos'];
 
-        // $empleadoModel = new EmpleadoModel($pdo);
-        // $empleados = $empleadoModel->getAll();
+            // Empleados activos
+            $stmt = $pdo->query("SELECT COUNT(*) AS total_empleados_activos FROM empleados WHERE Estado = 'activo'");
+            $total_empleados_activos = (int) $stmt->fetch()['total_empleados_activos'];
 
-        // CONTAR TODOS LOS EMPLEADOS (ACTIVOS E INACTIVOS)
-        $stmt = $pdo->query("SELECT COUNT(*) as total_empleados FROM empleados");
-        $total_empleados = $stmt->fetch()['total_empleados'];
+            // Empleados inactivos
+            $stmt = $pdo->query("SELECT COUNT(*) AS total_empleados_inactivos FROM empleados WHERE Estado = 'inactivo'");
+            $total_empleados_inactivos = (int) $stmt->fetch()['total_empleados_inactivos'];
 
-        // CONTAR LOS PRODUYCTOS TOTALES QUE TENGO ACTUALMETE
-        $stmt = $pdo->query("SELECT COUNT(*) as total_productos FROM productos");
-        $total_productos = $stmt->fetch()['total_productos'];
+        } catch (PDOException $e) {
+            // Evita errores si la base todavía no respondió
+            $total_empleados = $total_empleados_activos = $total_empleados_inactivos = $total_productos = 0;
+        }
 
-        // CONTAR EMPLEADOS ACTIVOS CON ACCESO AL SISTEMA
-        $stmt = $pdo->query("SELECT COUNT(*) as total_empleados_activos FROM empleados WHERE Estado = 'activo'");
-        $total_empleados_activos = $stmt->fetch()['total_empleados_activos'];
-
-        // CONTAR EMPLEADOS INACTIVOS SIN ACCESO AL SISTEMA POR EL MOTIVO QUE SEA
-        $stmt = $pdo->query("SELECT COUNT(*) as total_empleados_inactivos FROM empleados WHERE estado = 'inactivo'");
-        $total_empleados_inactivos = $stmt->fetch()['total_empleados_inactivos'];
-
-
-        // Si es petición AJAX, solo devolver los datos (JSON)
+        // 🔁 Si se pidió AJAX (actualización dinámica)
         if (isset($_GET['ajax']) && $_GET['ajax'] === 'stats') {
             header('Content-Type: application/json');
             echo json_encode([
-                'empleados' => $total_empleados,
-                'activos' => $total_empleados_activos,
-                'inactivos' => $total_empleados_inactivos,
-                'productos' => $total_productos
+                'empleados'  => $total_empleados,
+                'activos'    => $total_empleados_activos,
+                'inactivos'  => $total_empleados_inactivos,
+                'productos'  => $total_productos
             ]);
             exit;
         }
 
-        // CLASIFICACION DE EMPLEADOS PARA TENERLOS POR SEPARADOS EN TABLA ACTIVOS E INACTIVOS
+        // Clasificación de empleados
+        $empleados_activos = array_filter($empleados, fn($e) => isset($e['estado']) && strtolower($e['estado']) === 'activo');
+        $empleados_inactivos = array_filter($empleados, fn($e) => isset($e['estado']) && strtolower($e['estado']) === 'inactivo');
 
-        // Clasificar empleados activos
-        $empleados_activos = array_filter($empleados, function ($e) {
-            return isset($e['estado']) && strtolower($e['estado']) === 'activo';
-        });
-
-        // Clasificar empleados inactivos
-        $empleados_inactivos = array_filter($empleados, function ($e) {
-            return isset($e['estado']) && strtolower($e['estado']) === 'inactivo';
-        });
-
-        //include 'views/layouts/header.php';
         include 'views/gerente.view.php';
-        //include 'views/layouts/footer.php';
         break;
 
     case 'gestion_empleados':
@@ -107,36 +95,43 @@ switch ($page) {
         break;
 
     case 'login':
-        // Procesar formulario de login si viene por POST
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['usuario']) && isset($_POST['password'])) {
-            $usuario = trim($_POST['usuario']);
-            $password = $_POST['password'];
+    require_once 'config.php';
+    require_once 'database.php';
 
-            // Credenciales de prueba
-            if ($usuario === 'admin' && $password === '123456') {
-                $_SESSION['user_id'] = 1;
-                $_SESSION['usuario'] = $usuario;
-                $_SESSION['success_message'] = '¡Bienvenido al sistema Genesys!';
-                header('Location: index.php?page=productos');
-                exit;
-            } else {
-                $_SESSION['error_message'] = 'Usuario o contraseña incorrectos';
-                header('Location: index.php?page=login');
-                exit;
-            }
-        }
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $usuario = trim($_POST['usuario'] ?? '');
+        $password = $_POST['password'] ?? '';
 
-        // Si ya está logueado, ir a productos
-        if (isset($_SESSION['user_id'])) {
-            header('Location: index.php?page=productos');
+        // Buscar usuario en la base de datos
+        $stmt = $pdo->prepare("SELECT * FROM empleados WHERE Usuario = :usuario LIMIT 1");
+        $stmt->execute([':usuario' => $usuario]);
+        $empleado = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($empleado && password_verify($password, $empleado['Contraseña'])) {
+    // ✅ Inicio de sesión correcto
+    $_SESSION['user_id'] = $empleado['ID'];
+    $_SESSION['usuario'] = $empleado['Usuario'];
+    $_SESSION['rol_id'] = $empleado['Rol_ID'];
+    $_SESSION['nombre'] = $empleado['Nombre'] ?? '';
+    $_SESSION['apellido'] = $empleado['Apellido'] ?? '';
+    $_SESSION['success_message'] = '¡Bienvenido al sistema Genesys!';
+
+    header('Location: index.php?page=gerente');
+    exit;
+        } else {
+            $_SESSION['error_message'] = 'Usuario o contraseña incorrectos';
+            header('Location: index.php?page=login');
             exit;
         }
+    }
 
-        // Mostrar formulario de login
-        //include 'views/layouts/header.php';
-        include 'views/login.view.php';
-        //include 'views/layouts/footer.php';
-        break;
+    if (isset($_SESSION['user_id'])) {
+        header('Location: index.php?page=gerente');
+        exit;
+    }
+
+    include 'views/login.view.php';
+    break;
 
     case 'logout':
         // Cerrar sesión
@@ -150,8 +145,66 @@ switch ($page) {
         require_once 'controllers/desbloquear_usuario_controller.php';
         break;
 
+        case 'accesos':
+    require_once __DIR__ . '/../views/accesos.view.php';
+    break;
+
+    case 'forgot_password':
+        include 'views/forgot_password.view.php';
+        break;
+
+    case 'registro':
+        include 'views/registro.view.php';
+        break;
+    
+    case 'registro_usuario':
+    require_once 'config.php';
+    require_once 'database.php';
+
+    // Obtener los datos del formulario
+    $usuario = $_POST['usuario'] ?? '';
+    $nombre = $_POST['nombre'] ?? '';
+    $apellido = $_POST['apellido'] ?? '';
+    $dni = $_POST['dni'] ?? '';
+    $email = $_POST['email'] ?? '';
+    $fecha_nacimiento = $_POST['fecha_nacimiento'] ?? '';
+    $password = $_POST['password'] ?? '';
+    $perfil = $_POST['perfil'] ?? '';
+
+    // Asignar Rol_ID según el perfil seleccionado
+    $rol_id = ($perfil === 'Gerente') ? 1 : 2;
+
+    try {
+        // Inserta el nuevo usuario con todos los datos correctos
+        $stmt = $pdo->prepare("INSERT INTO empleados 
+            (Nombre, Apellido, DNI, Email, Fecha_nacimiento, Usuario, Contraseña, Rol_ID, Estado)
+            VALUES (:nombre, :apellido, :dni, :email, :fecha_nacimiento, :usuario, :contrasena, :rol_id, 'activo')");
+
+        $stmt->execute([
+            ':nombre' => $nombre,
+            ':apellido' => $apellido,
+            ':dni' => $dni,
+            ':email' => $email,
+            ':fecha_nacimiento' => $fecha_nacimiento,
+            ':usuario' => $usuario,
+            ':contrasena' => password_hash($password, PASSWORD_DEFAULT),
+            ':rol_id' => $rol_id
+        ]);
+
+        $_SESSION['success_message'] = 'Usuario registrado correctamente.';
+        header('Location: index.php?page=login');
+        exit;
+
+    } catch (PDOException $e) {
+        $_SESSION['error_message'] = 'Error al registrar el usuario: ' . $e->getMessage();
+        header('Location: index.php?page=registro');
+        exit;
+    }
+    break;
+
     default:
         // Por defecto, ir a productos
         header('Location: index.php?page=login');
         exit;
+   
 }

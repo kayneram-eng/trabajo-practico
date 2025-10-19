@@ -16,9 +16,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email   = trim($_POST['email'] ?? '');
     $password = trim($_POST['password'] ?? '');
     $perfil  = trim($_POST['perfil'] ?? '');
+    $dni     = trim($_POST['dni'] ?? '');
 
     // Validaciones básicas
-    if ($usuario === '' || $email === '' || $password === '' || $perfil === '') {
+    if ($usuario === '' || $email === '' || $password === '' || $perfil === '' || $dni === '') {
         $_SESSION['error_message'] = 'Todos los campos son obligatorios.';
         header('Location: ../views/registro.view.php');
         exit;
@@ -36,28 +37,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    // Validar formato de DNI (solo números)
+    if (!preg_match('/^[0-9]{7,10}$/', $dni)) {
+        $_SESSION['error_message'] = 'El DNI debe contener solo números (7 a 10 dígitos).';
+        header('Location: ../views/registro.view.php');
+        exit;
+    }
+
     try {
-        // Verificar duplicados
-        $check = $pdo->prepare("SELECT * FROM empleados WHERE Usuario = ? OR Email = ?");
-        $check->execute([$usuario, $email]);
+        // 🔍 Verificar duplicados
+        $check = $pdo->prepare("SELECT * FROM empleados WHERE DNI = ? OR Usuario = ? OR Email = ?");
+        $check->execute([$dni, $usuario, $email]);
         if ($check->fetch()) {
-            $_SESSION['error_message'] = 'El usuario o correo ya existe.';
+            $_SESSION['error_message'] = 'El DNI, usuario o correo ya existen.';
             header('Location: ../views/registro.view.php');
             exit;
         }
 
-        // Encriptar contraseña
+        // 🔐 Encriptar contraseña
         $hash = password_hash($password, PASSWORD_BCRYPT);
 
         // Rol_ID: 1=Gerente, 2=Empleado
         $rol = ($perfil === 'Gerente') ? 1 : 2;
 
-        // Insertar nuevo usuario
+        // 💾 Insertar nuevo usuario
         $stmt = $pdo->prepare("INSERT INTO empleados (DNI, Nombre, Apellido, Email, Usuario, Contraseña, Rol_ID, Estado)
-                               VALUES ('00000000', 'Nuevo', 'Usuario', ?, ?, ?, ?, 'activo')");
-        $stmt->execute([$email, $usuario, $hash, $rol]);
+                               VALUES (?, 'Nuevo', 'Usuario', ?, ?, ?, ?, 'activo')");
+        $stmt->execute([$dni, $email, $usuario, $hash, $rol]);
 
-        $_SESSION['success_message'] = 'Usuario registrado correctamente. Ahora puedes iniciar sesión.';
+        $_SESSION['success_message'] = '✅ Usuario registrado correctamente. Ahora puedes iniciar sesión.';
         header('Location: ../views/login.view.php');
         exit;
 
@@ -67,3 +75,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 }
+?>
+

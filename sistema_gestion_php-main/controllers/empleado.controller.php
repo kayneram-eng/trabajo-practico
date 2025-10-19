@@ -17,53 +17,80 @@ class EmpleadoController {
         require __DIR__ . '/../views/gestion_empleados.view.php';
     }
 
-    // CREAR PRODUCTO NUEVO
-    public function store($data) {
-        $dni = $data['dni'];
-        $nombre = $data['nombre'];
-        $apellido = $data['apellido'];
-        $email = $data['email'];
-        $contraseña = $data['contraseña'];
-        $rol_id = $data['rol_id'];
-        $estado = $data['estado'];
+    // CREAR EMPLEADO NUEVO
+public function store($data) {
+    $dni = $data['dni'];
+    $nombre = $data['nombre'];
+    $apellido = $data['apellido'];
+    $fecha_nacimiento = $data['fecha_nacimiento'];
+    $email = $data['email'];
+    $contraseña = $data['contraseña'];
+    $rol_id = $data['rol_id'];
+    $estado = $data['estado'];
 
-        //CAPTURO EL RESULTADO DEL PRODUCTO CREADO
-        $result = $this->model->create($dni, $nombre, $apellido, $email, $contraseña, $rol_id, $estado);
+    // ✅ Encriptar la contraseña antes de guardar
+    $hash = password_hash($contraseña, PASSWORD_BCRYPT);
 
-        //MUESTRA UNA NOTIFICACION SI SE CREO O NO SATISFACTORIAMENTE
-        if($result) {
-            Toast::success('EMPLEADO CREADO EXITOSAMENTE'); //VERDE
-        } else {
-            Toast::info('⚠️ERROR AL CREAR EMPLEADO'); //AZUL
-        }
+    // Guardar empleado en la base
+    $result = $this->model->create(
+        $dni, 
+        $nombre, 
+        $apellido, 
+        $fecha_nacimiento, 
+        $email, 
+        $hash, 
+        $rol_id, 
+        $estado
+    );
 
-        header("Location: index.php?page=gestion_empleados"); // REDIRIGE A ...
-        exit;
+    // Mostrar notificación
+    if ($result) {
+        Toast::success('✅ Empleado creado exitosamente (contraseña protegida)');
+    } else {
+        Toast::info('⚠️ Error al crear el empleado');
     }
+
+    header("Location: index.php?page=gestion_empleados");
+    exit;
+}
 
     // ACTUALIZAR DATOS DEL EMPLEADO
-    public function update($id, $data) {
-        $dni = $data['dni'];
-        $nombre = $data['nombre'];
-        $apellido = $data['apellido'];
-        $email = $data['email'];
-        $contraseña = $data['contraseña'];
-        $rol_id = $data['rol_id'];
-        $estado = $data['estado'];
+public function update($id, $data) {
+    $dni = $data['dni'];
+    $nombre = $data['nombre'];
+    $apellido = $data['apellido'];
+    $fecha_nacimiento = $data['fecha_nacimiento'];
+    $email = $data['email'];
+    $contraseña = $data['contraseña'];
+    $rol_id = $data['rol_id'];
+    $estado = $data['estado'];
 
-        //CAPTURO EL RESULTADO DEL PRODUCTO ACTUALIZADO
-        $result = $this->model->update($id, $dni, $nombre, $apellido, $email, $contraseña, $rol_id, $estado);
-
-        //MUESTRA UNA NOTIFICACION SI SE ACTUALIZO O NO SATISFACTORIAMENTE
-        if($result) {
-            Toast::warning('EMPLEADO ACTUALIZADO CORRECTAMENTE'); //AMARILLO
-        } else {
-            Toast::info('⚠️ERROR AL ACTUALIZAR EMPLEADO'); //AZUL
-        }
-
-        header("Location: index.php?page=gestion_empleados"); // REDIRIGE A ...
-        exit;
+    // ✅ Si la contraseña NO está hasheada (no empieza con "$2y$")
+    if (strpos($contraseña, '$2y$') !== 0) {
+        $contraseña = password_hash($contraseña, PASSWORD_BCRYPT);
     }
+
+    $result = $this->model->update(
+        $id, 
+        $dni, 
+        $nombre, 
+        $apellido, 
+        $fecha_nacimiento, 
+        $email, 
+        $contraseña, 
+        $rol_id, 
+        $estado
+    );
+
+    if ($result) {
+        Toast::warning('✏️ Empleado actualizado correctamente');
+    } else {
+        Toast::info('⚠️ Error al actualizar empleado');
+    }
+
+    header("Location: index.php?page=gestion_empleados");
+    exit;
+}
 
     // ELIMINAR EMPLEADO
     public function delete($id) {

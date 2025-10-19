@@ -21,8 +21,8 @@ require_once __DIR__ . '/../config.php';
     <div class="container mt-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="text-primary"><i class="bi bi-list-check"></i> Registro de Accesos</h2>
-            <a href="gerente.view.php" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left"></i> Volver al Panel
+            <a href="./index.php?page=gerente" class="btn btn-outline-secondary">
+              <i class="bi bi-arrow-left"></i> Volver al Panel
             </a>
         </div>
 
